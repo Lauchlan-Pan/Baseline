@@ -9,8 +9,4 @@ Evaluation scripts for assessing MoE model performance and inference speed.
 
 ## Quick Start
 
-```bash
-pip install -r requirements.txt
-```
-
-See the README in each directory for detailed usage instructions.
+See the README in each directory for detailed usage instructions. Since different model requires different environemnt, you should follow the requirements.txt files specified by the corresponding models' repositories to set up the appropriate environments. We thereby do not provide a unified environment setup here.
