@@ -11,7 +11,7 @@ These scripts measure key inference performance metrics:
 
 ## About These Scripts
 
-This directory was originally hardcoded locally on our systems. We have now generalized all scripts for easier adaptation to different environments and models. If you encounter issues due to our adaptations or version management problems, feel free to reach out for assistance.
+This directory was originally hardcoded locally on our systems. We have now generalized all scripts for easier adaptation to different environments and models. There might be some adaption or version management problems. If you encounter any issues, feel free to reach out for assistance.
 
 ## Supported Approaches
 
