@@ -1,0 +1,30 @@
+Write a short story in third person narration about a protagonist who has to make an important career decision.
+Generate a list of ten items a person might need for a camping trip
+Explain the use of word embeddings in Natural Language Processing
+Describe the function of a computer motherboard
+Propose an ethical solution to the problem of data privacy
+Compare and contrast the Cuban Missile Crisis and the Vietnam War.
+Explain the concept of cogging torque.
+Look up the boiling point of water.
+Find the area of a circle given its radius. Radius = 4
+Explain the process of cellular respiration in plants.
+Generate a list of adjectives that describe a person as brave.
+Outline the consequences of deforestation.
+Develop a plan to reduce electricity usage in a home.
+Brainstorm possible solutions to reduce water pollution.
+Write a short paragraph about the given topic. The importance of using renewable energy
+Explain the concept of artificial intelligence in simple terms.
+Design an app for a delivery company.
+Generate a poem with 10 lines.
+Calculate the total surface area of a cube with a side length of 5 cm.
+Given a sentence, convert it into passive voice. The dog barked at the alley cat.
+Transform the following sentence into the passive voice I bought a book
+Create a dialog between two people who are discussing a scientific phenomenon Hydropower
+Identify the most suitable adverb for the following sentence She works
+Construct an argument to defend the following statement Alternative energy sources are critical to solving the climate crisis
+Convert the following sentence into the present continuous tense He reads books
+Create a description for a person with the following name John
+Aim to reduce the following sentence without changing its meaning When he came in, he woke everyone up
+Rewrite the following sentence in the third person I am anxious
+Generate a list of business ideas for a food delivery service.
+Explain the concept of a bubble sort algorithm to a non-technical audience.
