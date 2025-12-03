@@ -1,0 +1,3 @@
+Write a short story in third person narration about a protagonist who has to make an important career decision.
+Generate a list of ten items a person might need for a camping trip
+Explain the use of word embeddings in Natural Language Processing

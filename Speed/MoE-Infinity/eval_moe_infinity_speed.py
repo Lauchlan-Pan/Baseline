@@ -18,6 +18,7 @@ logging.getLogger("transformers").setLevel(logging.ERROR)
 def eval_speed(model_id, input_file, output_file, n_token=64):
     config = {
         "device_memory_ratio": 0.75,
+        "offload_path": "./offload_cache",
     }
     device = torch.device("cuda:0")
 
@@ -28,15 +29,20 @@ def eval_speed(model_id, input_file, output_file, n_token=64):
         input_lines = f.readlines()
     texts = [input_lines[i].strip() for i in range(len(input_lines))]
 
-    for _ in range(4):
+    # Warmup runs
+    print("Running warmup...")
+    for _ in range(2):
         inputs = tokenizer(texts[0], return_tensors="pt")
-        inputs = {k: v.to(device) for k, v in inputs.items()}
-        _ = model.generate(
-            **inputs,
-            max_new_tokens=32,
-            do_sample=False,
-            temperature=None,
-        )
+        input_ids = inputs["input_ids"].to(device)
+        try:
+            _ = model.generate(
+                input_ids,
+                max_new_tokens=16,
+                do_sample=False,
+            )
+        except Exception as e:
+            print(f"Warmup warning: {e}")
+            continue
 
     prompt_lens = []
     prefill_delays = []
@@ -45,35 +51,40 @@ def eval_speed(model_id, input_file, output_file, n_token=64):
     output_token_lens = []
     output_sentences = []
 
+    print("Starting benchmark...")
     for i in tqdm(range(len(texts))):
-        inputs = tokenizer(texts[i], return_tensors="pt")
-        prompt_lens.append(len(inputs["input_ids"][0]))
-        inputs = {k: v.to(device) for k, v in inputs.items()}
+        try:
+            inputs = tokenizer(texts[i], return_tensors="pt")
+            input_ids = inputs["input_ids"].to(device)
+            prompt_lens.append(len(input_ids[0]))
 
-        torch.cuda.synchronize()
-        start = time.time()
-        _ = model.generate(
-            **inputs,
-            max_new_tokens=1,
-            do_sample=False,
-            temperature=None,
-        )
-        torch.cuda.synchronize()
-        prefill_delays.append(time.time() - start)
+            # Measure TTFT
+            torch.cuda.synchronize()
+            start = time.time()
+            _ = model.generate(
+                input_ids,
+                max_new_tokens=1,
+                do_sample=False,
+            )
+            torch.cuda.synchronize()
+            prefill_delays.append(time.time() - start)
 
-        torch.cuda.synchronize()
-        start = time.time()
-        outputs = model.generate(
-            **inputs,
-            max_new_tokens=n_token,
-            min_new_tokens=n_token,
-            do_sample=False,
-            temperature=None,
-        )
-        torch.cuda.synchronize()
-        end_to_end_time = time.time() - start
+            # Measure full generation
+            torch.cuda.synchronize()
+            start = time.time()
+            outputs = model.generate(
+                input_ids,
+                max_new_tokens=n_token,
+                min_new_tokens=n_token,
+                do_sample=False,
+            )
+            torch.cuda.synchronize()
+            end_to_end_time = time.time() - start
+        except Exception as e:
+            print(f"\nError processing sample {i}: {e}")
+            continue
 
-        output_token_len = len(outputs[0]) - len(inputs["input_ids"][0])
+        output_token_len = len(outputs[0]) - len(input_ids[0])
         decoding_time = end_to_end_time - prefill_delays[i]
         decode_speed = (output_token_len - 1) / decoding_time if decoding_time > 0 else 0
         throughput = (output_token_len) / end_to_end_time if end_to_end_time > 0 else 0

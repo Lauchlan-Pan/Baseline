@@ -67,7 +67,7 @@ def eval_speed(model_path, input_file, output_file, n_token=64):
         inputs = {k: v.to(device) for k, v in inputs.items()}
         _ = model.generate(
             **inputs,
-            max_new_tokens=10,
+            max_new_tokens=16,
             do_sample=False,
             temperature=None,
         )

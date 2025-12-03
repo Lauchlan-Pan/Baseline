@@ -1,6 +1,11 @@
 import sys
 import time
 import math
+import os
+
+# Set CUBLAS workspace config before importing torch
+os.environ['CUBLAS_WORKSPACE_CONFIG'] = ':4096:8'
+
 import torch
 from torch.nn import functional as F
 from hqq.core.quantize import BaseQuantizeConfig
@@ -9,7 +14,6 @@ from src.build_model import OffloadConfig, QuantConfig, build_model
 from src.dp import get_cache_size
 from tqdm import tqdm
 import json
-import os
 
 @torch.no_grad()
 def run_benchmark(model_path, input_file, output_file, n_token=64):
@@ -160,28 +164,9 @@ def run_benchmark(model_path, input_file, output_file, n_token=64):
     print(f"Average latency: {avg_latency:.2f} ms")
     
     if output_file:
-        with open(output_file, "w") as f:
+        with open(output_file, "w", encoding="utf-8") as f:
             for i in range(len(output_sentences)):
                 f.write(output_sentences[i] + '\n')
-    
-    results = {
-        'config_name': config_name,
-        'size': size,
-        'n_token': n_token,
-        'avg_ttft_ms': avg_ttft,
-        'avg_decode_speed': avg_decode_speed,
-        'avg_throughput': avg_throughput,
-        'avg_latency_ms': avg_latency,
-        'output_token_lengths': output_token_lens,
-        'prompt_lengths': prompt_lens,
-        'adapgate': adapgate
-    }
-    
-    results_file = f"results_{config_name}.json"
-    with open(results_file, 'w') as f:
-        json.dump(results, f, indent=2)
-    
-    return results
 
 def main():
     import argparse

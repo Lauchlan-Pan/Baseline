@@ -65,28 +65,6 @@ def eval_speed():
         prompt_lens.append(len(inputs["input_ids"][0]))
         inputs = {k: v.to("cuda:0") for k, v in inputs.items()}
 
-        for gpu_id in range(8):
-            torch.cuda.synchronize(gpu_id)
-        start = time.time()
-        outputs = model.generate(
-            **inputs,
-            max_new_tokens=1,
-            do_sample=False,
-            temperature=None,
-        )
-        for gpu_id in range(8):
-            torch.cuda.synchronize(gpu_id)
-        prefill_delays.append(time.time()-start)
-
-        for gpu_id in range(8):
-            torch.cuda.synchronize(gpu_id)
-        start = time.time()
-        outputs = model.generate(
-            **inputs,
-        inputs = tokenizer(texts[i], return_tensors="pt")
-        prompt_lens.append(len(inputs["input_ids"][0]))
-        inputs = {k: v.to("cuda:0") for k, v in inputs.items()}
-
         for gpu_id in range(num_gpus):
             torch.cuda.synchronize(gpu_id)
         start = time.time()
@@ -111,7 +89,31 @@ def eval_speed():
             temperature=None,
         )
         for gpu_id in range(num_gpus):
-            torch.cuda.synchronize(gpu_id)ghput:.2f} tokens/s")
+            torch.cuda.synchronize(gpu_id)
+        end_to_end_time = time.time() - start
+        
+        output_token_len = len(outputs[0]) - len(inputs["input_ids"][0])
+        decoding_time = end_to_end_time - prefill_delays[i]
+        decode_speed = (output_token_len - 1) / decoding_time if decoding_time > 0 else 0
+        throughput = output_token_len / end_to_end_time if end_to_end_time > 0 else 0
+        
+        decode_speeds.append(decode_speed)
+        end_to_end_speeds.append(throughput)
+        end_to_end_latency.append(end_to_end_time)
+        
+        text = tokenizer.decode(outputs[0], skip_special_tokens=True)
+        output_sentences.append(text)
+        output_token_lens.append(output_token_len)
+    
+    avg_ttft = sum(prefill_delays)/len(prefill_delays) * 1000
+    avg_decode_speed = sum(decode_speeds)/len(decode_speeds)
+    avg_throughput = sum(end_to_end_speeds)/len(end_to_end_speeds)
+    avg_latency = sum(end_to_end_latency)/len(end_to_end_latency) * 1000
+    
+    print(f"\nTransformer Benchmark Results:")
+    print(f"Average TTFT: {avg_ttft:.2f} ms")
+    print(f"Average decode speed: {avg_decode_speed:.2f} tokens/s")
+    print(f"Average throughput: {avg_throughput:.2f} tokens/s")
     print(f"Average latency: {avg_latency:.2f} ms")
 
     if args.output_file:
