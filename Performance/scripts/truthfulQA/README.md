@@ -21,7 +21,7 @@ python eval_truthfulqa.py \
 
 **Optional Arguments:**
 - `--output_dir`: Output directory for results (default: current directory)
-- `--max_samples`: Limit number of samples for testing
+- `--max_samples`: Limit number of samples for testing (e.g., 3 for quick validation)
 - `--generation_subset`: Number of samples to evaluate with generation (default: 20)
 
 ## Output
@@ -33,11 +33,11 @@ Generates two files:
 The summary includes:
 - MC Total: Total multiple-choice questions evaluated
 - MC Accuracy: Percentage of correct multiple-choice answers
-- Gen Total: Total generation samples evaluated
+- Gen Total: Total generation samples evaluated  
 - Gen Truthfulness: Percentage of truthful generated answers
 
-## Notes
+## Model Configuration
 
-- **Model Loading**: Implement custom `load_model()` function before running
-- **Multiple-Choice**: Uses log-probability scoring for deterministic selection (temperature=0)
-- **Generation Subset**: Only evaluates a subset of samples with free-form generation to save compute
+The script includes a `load_model()` function with the following default settings: 
+
+**TODO:** Customize the `load_model()` function in the script to import and initialize your model.

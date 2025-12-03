@@ -13,8 +13,14 @@ import time
 from openai import OpenAI
 import httpx
 
-# TODO: Import your custom model loading function
-# from your_model_module import load_model
+def load_model(model_path):
+    """
+    Load model for inference.
+    
+    TODO: Customize this function for your testing model. You should import and load your model here
+    """   
+    
+    return model
 
 def load_mtbench_dataset(data_path, max_samples=None):
     dataset = []
@@ -57,7 +63,6 @@ def generate_response(model, tokenizer, messages, max_tokens=512):
             attention_mask=attention_mask,
             max_new_tokens=max_tokens,
             do_sample=False,
-            temperature=0,
             pad_token_id=tokenizer.eos_token_id,
         )
 
@@ -209,6 +214,9 @@ def main():
             follow_redirects=True,
         ),
     )
+
+    tokenizer = AutoTokenizer.from_pretrained(args.model_path, trust_remote_code=True)
+    model = load_model(args.model_path)
 
     results, avg_score = evaluate_mtbench(
         model,

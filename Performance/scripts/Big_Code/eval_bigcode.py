@@ -12,10 +12,15 @@ from transformers import AutoTokenizer
 from datetime import datetime
 from pathlib import Path
 
-# TODO: Import your custom model loading function
-# from your_model_module import load_model
+def load_model(model_path):
+    """
+    Load model for inference.
+    
+    TODO: Customize this function for your testing model. You should import and load your model here
+    """   
+    
+    return model
 
-# Configuration
 DEFAULT_SYSTEM_PROMPT = (
     "You are an expert Python developer. "
     "Write only the requested function implementation without extra commentary."
@@ -58,6 +63,14 @@ def load_bigcodebench_dataset(subset="full", split="instruct"):
     dataset = get_bigcodebench(subset=subset)
     return dataset
 
+def format_prompt_instruct(task):
+    """Format task for instruct mode"""
+    return task.get('instruct_prompt', task.get('prompt', ''))
+
+def format_prompt_complete(task):
+    """Format task for complete mode"""
+    return task.get('complete_prompt', task.get('prompt', ''))
+
 def evaluate_bigcodebench(model, tokenizer, subset="full", split="instruct", max_samples=None, system_prompt=None):
     """Evaluate model on BigCodeBench"""
     dataset = load_bigcodebench_dataset(subset=subset, split=split)
@@ -89,7 +102,6 @@ def evaluate_bigcodebench(model, tokenizer, subset="full", split="instruct", max
                 max_new_tokens=512,
                 do_sample=False,
                 pad_token_id=tokenizer.eos_token_id,
-                temperature=0.0,
             )
 
         generated_ids = outputs[:, input_ids.shape[1]:]
@@ -127,31 +139,24 @@ def evaluate_bigcodebench(model, tokenizer, subset="full", split="instruct", max
             'solution': generated_code
         })
 
-    print(f"\n✓ Generated code for all {len(dataset)} tasks")
-    print("="*80)
-    sys.stdout.flush()
-
     return predictions
 
-def run_bigcodebench_evaluation(predictions, predictions_file, subset="full"):
+def run_bigcodebench_evaluation(predictions, predictions_file, subset="full", split="instruct"):
     """Run BigCodeBench evaluation"""
     try:
         from bigcodebench.evaluate import evaluate
     except ImportError:
         print("bigcodebench.evaluate not available.")
-        print(f"Install bigcodebench and run: bigcodebench.evaluate --samples {predictions_file} --subset {subset}")
         return None
 
     try:
         with open(predictions_file, 'w') as f:
             for pred in predictions:
                 f.write(json.dumps(pred) + '\n')
-        return evaluate(predictions_file=predictions_file, subset=subset)
-
+        return evaluate(split=split, subset=subset, samples=predictions_file)
     except Exception as e:
-        print(f"Error during evaluation: {e}")
-        import traceback
-        traceback.print_exc()
+        print(f"Evaluation error: {e}")
+        print(f"Run manually: bigcodebench.evaluate --split {split} --subset {subset} --samples {predictions_file}")
         return None
 
 def main():
@@ -165,32 +170,15 @@ def main():
     parser.add_argument("--model_path", type=str, required=True, help="Path to the model")
     parser.add_argument("--output_dir", type=str, default=".", help="Output directory for results")
     parser.add_argument("--system_prompt", type=str, default=None, help="Custom system prompt")
+    parser.add_argument("--no-eval", action="store_true", help="Skip execution evaluation (only generate code)")
     args = parser.parse_args()
 
     output_dir = Path(args.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    print(f"BigCodeBench Evaluation - {args.subset.upper()} Subset ({args.split} mode)")
-    print(f"Model: {args.model_path}")
-    print(f"Output Dir: {output_dir}")
-    print(f"Start Time: {start_time.strftime('%Y-%m-%d %H:%M:%S')}")
-    if args.max_samples:
-        print(f"Max Samples: {args.max_samples}")
-
-    print("Loading model and tokenizer...")
     tokenizer = AutoTokenizer.from_pretrained(args.model_path, trust_remote_code=True)
-    if tokenizer.pad_token is None:
-        tokenizer.pad_token = tokenizer.eos_token
-    tokenizer.padding_side = "left"
+    model = load_model(args.model_path)
 
-    # TODO: Replace with your custom model loading
-    # model = load_model(args.model_path)
-    raise NotImplementedError(
-        "Please implement model loading. "
-        "The model should support .generate() method compatible with transformers."
-    )
-
-    # Generate code
     system_prompt = args.system_prompt or DEFAULT_SYSTEM_PROMPT
     predictions = evaluate_bigcodebench(
         model,
@@ -201,14 +189,18 @@ def main():
         system_prompt=system_prompt,
     )
 
-    # Save predictions
     predictions_file = output_dir / f"bigcodebench_{args.subset}_{args.split}_predictions_{start_time.strftime('%Y%m%d_%H%M%S')}.jsonl"
     with open(predictions_file, 'w') as f:
         for pred in predictions:
             f.write(json.dumps(pred) + '\n')
+    print(f"Predictions saved: {predictions_file}")
 
-    # Run evaluation
-    results = run_bigcodebench_evaluation(predictions, str(predictions_file), subset=args.subset)
+    results = None
+    if args.no_eval or args.max_samples:
+        print(f"Evaluation skipped. Run manually:")
+        print(f"  bigcodebench.evaluate --split {args.split} --subset {args.subset} --samples {predictions_file}")
+    else:
+        results = run_bigcodebench_evaluation(predictions, str(predictions_file), subset=args.subset, split=args.split)
 
     end_time = datetime.now()
     duration = end_time - start_time

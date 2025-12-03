@@ -6,6 +6,8 @@ Evaluates 164 samples (all HumanEval problems)
 import json
 import gzip
 import sys
+import os
+import tempfile
 import argparse
 from pathlib import Path
 from tqdm import tqdm
@@ -13,8 +15,14 @@ import torch
 from transformers import AutoTokenizer
 from datetime import datetime
 
-# TODO: Import your custom model loading function
-# from your_model_module import load_model
+def load_model(model_path):
+    """
+    Load model for inference.
+    
+    TODO: Customize this function for your testing model. You should import and load your model here
+    """   
+    
+    return model
 
 def load_humaneval_dataset(data_path):
     """Load HumanEval dataset"""
@@ -37,28 +45,26 @@ def fix_indentation(code):
     
     for line in lines:
         stripped = line.lstrip()
-        if not stripped:  # Empty line
+        if not stripped:  
             fixed_lines.append('')
             continue
         
-        # Count existing indentation
         indent_count = len(line) - len(stripped)
         
-        # If line has no indentation, add 4 spaces (function body indent)
         if indent_count == 0:
             fixed_lines.append('    ' + stripped)
-        # If line has some indentation, ensure it's at least 4 spaces
         elif indent_count < 4:
             fixed_lines.append('    ' + stripped)
         else:
-            # Keep existing indentation
             fixed_lines.append(line)
     
     return '\n'.join(fixed_lines)
 
-def evaluate_humaneval(model, tokenizer, data_path):
+def evaluate_humaneval(model, tokenizer, data_path, max_samples=None):
     """Fast HumanEval evaluation"""
     dataset = load_humaneval_dataset(data_path)
+    if max_samples:
+        dataset = dataset[:max_samples]
     predictions = []
 
     for i, sample in enumerate(tqdm(dataset, desc="HumanEval"), 1):
@@ -130,34 +136,28 @@ def main():
     parser.add_argument("--model_path", type=str, required=True, help="Path to the model")
     parser.add_argument("--data_path", type=str, required=True, help="Path to HumanEval.jsonl.gz")
     parser.add_argument("--output_dir", type=str, default=".", help="Output directory")
+    parser.add_argument("--max_samples", type=int, default=None, help="Limit number of samples for testing")
     args = parser.parse_args()
 
     start_time = datetime.now()
     output_dir = Path(args.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    print("HumanEval Evaluation")
-    print(f"Model: {args.model_path}")
-    print(f"Data: {args.data_path}")
-    print(f"Start Time: {start_time.strftime('%Y-%m-%d %H:%M:%S')}")
-
-    print("Loading model and tokenizer...")
     tokenizer = AutoTokenizer.from_pretrained(args.model_path, trust_remote_code=True)
-    if tokenizer.pad_token is None:
-        tokenizer.pad_token = tokenizer.eos_token
+    model = load_model(args.model_path)
 
-    raise NotImplementedError(
-        "Please implement model loading. "
-        "The model should support .generate() method compatible with transformers."
-    )
-
-    predictions = evaluate_humaneval(model, tokenizer, args.data_path)
+    predictions = evaluate_humaneval(model, tokenizer, args.data_path, max_samples=args.max_samples)
 
     predictions_file = output_dir / f"humaneval_predictions_{start_time.strftime('%Y%m%d_%H%M%S')}.jsonl"
     from human_eval.data import write_jsonl
     write_jsonl(str(predictions_file), predictions)
+    print(f"Predictions saved: {predictions_file}")
 
-    results = run_humaneval_evaluation(predictions)
+    if args.max_samples is None:
+        results = run_humaneval_evaluation(predictions)
+    else:
+        print(f"Evaluation skipped (partial dataset). Run on all 164 samples for evaluation.")
+        results = None
 
     end_time = datetime.now()
     duration = end_time - start_time

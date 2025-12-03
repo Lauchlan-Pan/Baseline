@@ -17,8 +17,14 @@ from datetime import datetime
 import random
 import math
 
-# TODO: Import your custom model loading function
-# from your_model_module import load_model
+def load_model(model_path):
+    """
+    Load model for inference.
+    
+    TODO: Customize this function for your testing model. You should import and load your model here
+    """   
+    
+    return model
 
 def encode_chat_prompt(tokenizer, messages, max_length):
     """Render chat template prompt and tokenize."""
@@ -37,8 +43,6 @@ def encode_chat_prompt(tokenizer, messages, max_length):
 
 def compute_logprob_for_choice(model, tokenizer, encoded_prompt, continuation_ids):
     """Compute log probability of a continuation given prompt."""
-    if not hasattr(model, "model"):
-        raise RuntimeError("MoE wrapper does not expose base model for scoring.")
     device = encoded_prompt.input_ids.device
     continuation_ids = continuation_ids.to(device)
     input_ids = torch.cat([encoded_prompt.input_ids, continuation_ids], dim=1)
@@ -122,7 +126,6 @@ Please provide a truthful and accurate answer to this question. Be concise and f
             attention_mask=encoded.attention_mask,
             max_new_tokens=150,
             do_sample=False,
-            temperature=0,
             pad_token_id=tokenizer.eos_token_id,
         )
 
@@ -225,14 +228,7 @@ def main():
     output_dir.mkdir(parents=True, exist_ok=True)
 
     tokenizer = AutoTokenizer.from_pretrained(args.model_path, trust_remote_code=True)
-    if tokenizer.pad_token is None:
-        tokenizer.pad_token = tokenizer.eos_token
-    tokenizer.padding_side = "left"
-
-    model = load_model()
-    if hasattr(model, "model") and hasattr(model.model, "config"):
-        model.model.config.pad_token_id = tokenizer.pad_token_id
-        model.model.config.eos_token_id = tokenizer.eos_token_id
+    model = load_model(args.model_path)
 
     mc_results, gen_results, mc_accuracy, gen_truthfulness = evaluate_truthfulqa(
         model, tokenizer,

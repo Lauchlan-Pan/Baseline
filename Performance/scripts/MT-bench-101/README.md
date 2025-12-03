@@ -2,14 +2,14 @@
 
 ## Download Dataset
 
-Download MT-Bench-101 from [GitHub](https://github.com/mtbench101/mt-bench-101):
+Download MT-Bench-101 from [GitHub](https://github.com/mtbench101/mt-bench-101)
 
 ## Requirements
 
 Requires OpenAI API access (or compatible API with same interface):
 
 ```bash
-pip install torch transformers tqdm openai httpx
+pip install openai httpx
 ```
 
 ## Generate & Evaluate
@@ -42,8 +42,13 @@ Generates two files:
 - `mtbench101_results_*.json` - Detailed conversation records with judge scores
 - `mtbench101_summary_*.json` - Summary statistics and metadata
 
+## Model Configuration
+
+The script includes a `load_model()` function with the following default settings: 
+
+**TODO:** Customize the `load_model()` function in the script to import and initialize your model.
+
 ## Notes
 
 - **Judge Evaluation Cost**: Uses judge model API calls (default: gpt-4) for evaluation
 - **Rate Limiting**: 0.5s delay between API calls to avoid rate limits
-- **Model Loading**: Implement custom `load_model()` function before running
